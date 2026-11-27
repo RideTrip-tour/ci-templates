@@ -114,7 +114,9 @@ jobs:
               echo "Swarm job state: ${state:-unknown}"
 
               if [[ "$state" == Complete* ]]; then
-                  docker --context swarm service logs "$health_job"
+                  docker --context swarm service logs "$health_job" || \
+                      echo "Warning: failed to retrieve healthcheck logs"
+              
                   echo "Healthcheck job completed successfully"
                   exit 0
               fi
