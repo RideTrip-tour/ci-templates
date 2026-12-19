@@ -37,7 +37,7 @@ jobs:
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          printf '%s\\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
       - uses: webfactory/ssh-agent@v0.9.0
         with:
@@ -59,9 +59,9 @@ jobs:
           WORKER_SERVICE: ${{ inputs.worker-service }}
         run: |
           set -euo pipefail
-          docker --context swarm service update \\
-            --with-registry-auth \\
-            --detach=false \\
-            --env-add APP_MODE=worker \\
-            --image "$IMAGE_REF" \\
+          docker --context swarm service update \
+            --with-registry-auth \
+            --detach=false \
+            --env-add APP_MODE=worker \
+            --image "$IMAGE_REF" \
             "$WORKER_SERVICE"
