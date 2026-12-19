@@ -1,0 +1,67 @@
+name: Docker Swarm Worker Deploy
+
+on:
+  workflow_call:
+    inputs:
+      worker-service:
+        type: string
+        required: true
+      image-ref:
+        type: string
+        required: true
+      environment:
+        type: string
+        default: DEV
+    secrets:
+      SWARM_SSH_PRIVATE_KEY:
+        required: true
+      SWARM_HOST:
+        required: true
+      SWARM_USER:
+        required: true
+      SWARM_KNOWN_HOSTS:
+        required: true
+      DOCKERHUB_TOKEN:
+        required: true
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+    steps:
+      - name: Trust pinned SSH host key
+        env:
+          KNOWN_HOSTS: ${{ secrets.SWARM_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SWARM_SSH_PRIVATE_KEY }}
+      - name: Configure remote Docker
+        env:
+          SWARM_HOST: ${{ secrets.SWARM_HOST }}
+          SWARM_USER: ${{ secrets.SWARM_USER }}
+        run: |
+          docker context create swarm --docker "host=ssh://${SWARM_USER}@${SWARM_HOST}"
+          docker --context swarm info
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Roll out worker in worker mode
+        env:
+          IMAGE_REF: ${{ inputs.image-ref }}
+          WORKER_SERVICE: ${{ inputs.worker-service }}
+        run: |
+          set -euo pipefail
+          docker --context swarm service update \\
+            --with-registry-auth \\
+            --detach=false \\
+            --env-add APP_MODE=worker \\
+            --image "$IMAGE_REF" \\
+            "$WORKER_SERVICE"
