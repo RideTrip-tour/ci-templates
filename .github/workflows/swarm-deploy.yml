@@ -9,10 +9,6 @@ on:
       swarm-service:
         type: string
         required: true
-      swarm-worker-service:
-        type: string
-        required: false
-        default: ''
       environment:
         type: string
         default: DEV
@@ -68,15 +64,3 @@ jobs:
             --detach=false \
             --image "$IMAGE_REF" \
             "$SWARM_SERVICE"
-      - name: Roll out worker image
-        if: inputs.swarm-worker-service != ''
-        env:
-          IMAGE_REF: ${{ inputs.image-ref }}
-          SWARM_WORKER_SERVICE: ${{ inputs.swarm-worker-service }}
-        run: |
-          set -euo pipefail
-          docker --context swarm service update \
-            --with-registry-auth \
-            --detach=false \
-            --image "$IMAGE_REF" \
-            "$SWARM_WORKER_SERVICE"
